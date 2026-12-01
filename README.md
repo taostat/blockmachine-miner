@@ -125,13 +125,26 @@ A node declared **full** must serve the chain head and the recent range correctl
 | **BSC** (`bsc`, 56) | geth, reth | ✅ | ✅ | ✅ |
 | **Base** (`base`, 8453) | geth, reth | ❌ | ✅ | ✅ |
 | **Optimism** (`optimism`, 10) | geth, reth | ✅ | ✅ | ✅ |
-| **Polygon** (`polygon`, 137) | bor, erigon, geth | ✅ | ✅ | ✅ |
+| **Polygon** (`polygon`, 137) | bor only (not erigon/geth) | ✅ | ✅ | ✅ |
 | **Arc** (`arc`, chain-id 5042) | reth | ❌ | ✅ | ✅ |
 | **Scroll** (`scroll`, 534352) | geth, reth | ✅ | ✅ | ✅ |
 | **Mantle** (`mantle`, 5000) | geth, reth | ❌ | ✅ | ✅ |
 | **Arbitrum One** (`arbitrum`, 42161) | geth, nitro | ❌ | ✅ | ✅ |
 | **Robinhood Chain** (`robinhood`, 4663) | geth, nitro | ❌ | ✅ | ✅ |
 | **TAO (Bittensor)** (`tao`) | subtensor | ✅ | ❌ | ✅ |
+
+**Polygon Bor API configuration.** Polygon miners must run Bor; geth and Erigon are not
+accepted. Bor's `trace` API is required for Polygon eligibility; nodes that do not expose it
+will not be eligible. Configure the required JSON-RPC API list for both HTTP and WebSocket
+in `bor.toml`:
+
+```toml
+[jsonrpc.http]
+api = ["eth", "net", "web3", "txpool", "bor", "debug", "trace"]
+
+[jsonrpc.ws]
+api = ["eth", "net", "web3", "txpool", "bor", "debug", "trace"]
+```
 
 Mempool is not required on Base, Mantle, Arbitrum, or Robinhood (private sequencers) or Arc (only
 validators hold its pending pool; miner nodes receive no pending transactions).
