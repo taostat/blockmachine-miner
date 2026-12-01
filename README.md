@@ -134,8 +134,9 @@ A node declared **full** must serve the chain head and the recent range correctl
 | **TAO (Bittensor)** (`tao`) | subtensor | ✅ | ❌ | ✅ |
 
 **Polygon Bor API configuration.** Polygon miners must run Bor; geth and Erigon are not
-accepted. To expose the required JSON-RPC namespaces (including Bor's native trace API),
-configure the same API list for HTTP and WebSocket in `bor.toml`:
+accepted. Bor's `trace` API is required for Polygon eligibility; nodes that do not expose it
+will not be eligible. Configure the required JSON-RPC API list for both HTTP and WebSocket
+in `bor.toml`:
 
 ```toml
 [jsonrpc.http]
