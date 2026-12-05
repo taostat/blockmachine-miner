@@ -62,8 +62,8 @@ check_port() {
   local port="$1" proto="${2:-tcp}"
   local flags="-tlnp"
   [ "$proto" = "udp" ] && flags="-ulnp"
-  if ss "$flags" 2>/dev/null | grep -q ":${port} " ||
-     netstat "$flags" 2>/dev/null | grep -q ":${port} "; then
+  if ss "$flags" 2>/dev/null | grep ":${port} " >/dev/null ||
+     netstat "$flags" 2>/dev/null | grep ":${port} " >/dev/null; then
     error "${proto^^} port ${port} is already in use. Stop the process and try again."
   fi
 }
@@ -124,12 +124,12 @@ get_public_ip() {
 
 
 is_ipv4() {
-  echo "$1" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'
+  echo "$1" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' >/dev/null
 }
 
 
 is_ip() {
-  is_ipv4 "$1" || echo "$1" | grep -q ':'
+  is_ipv4 "$1" || echo "$1" | grep ':' >/dev/null
 }
 
 
@@ -383,7 +383,7 @@ main() {
 
   # Open firewall ports if ufw is active. Your node's own ports (p2p etc.)
   # are yours to manage.
-  if command -v ufw >/dev/null && ufw status | grep -q "active"; then
+  if command -v ufw >/dev/null && ufw status | grep "active" >/dev/null; then
     info "Opening firewall ports (80, 443)..."
     ufw allow 80/tcp
     ufw allow 443/tcp
@@ -452,7 +452,7 @@ main() {
   echo "  Update:  cd ${INSTALL_DIR} && git pull && ${compose_cmd} pull && ${compose_cmd} up -d"
   echo "  Health:  curl -sSf http://localhost/health"
   echo ""
-  if ! command -v ufw >/dev/null || ! ufw status | grep -q "active"; then
+  if ! command -v ufw >/dev/null || ! ufw status | grep "active" >/dev/null; then
     echo "Firewall:"
     echo "  Consider enabling a firewall if you haven't already:"
     echo "    ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw enable"
