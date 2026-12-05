@@ -168,6 +168,13 @@ Arc nodes must also expose the `debug` and `trace` RPC namespaces to satisfy the
 
 Keep `--rpc-external`; on its own it serves only the safe method set. Unsafe methods include administrative calls, so do not leave the node's RPC port open to the internet: allow only the miner gateway to reach it.
 
+**TAO transaction submission.** Every TAO node, full or archive, must serve both
+`author_submitExtrinsic` and `author_submitAndWatchExtrinsic`. The registry submits a deliberately
+malformed zero-length extrinsic (`0x00`), which must be rejected during validation and can never be
+included on chain. A validation error or an `invalid`/`dropped` watch status demonstrates service;
+a successful submission result or a missing submission method does not. Applies from the
+eligibility run after this note is published.
+
 **Why proofs are first-class.** Proof-emitting methods (`eth_getProof` on EVM chains,
 `state_getReadProof` on substrate) return answers that can be verified mathematically against
 the block's state root — no comparison node, no trust. Where the chain's clients emit proofs,
