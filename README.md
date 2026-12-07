@@ -170,6 +170,8 @@ Arc nodes must also expose the `debug` and `trace` RPC namespaces to satisfy the
 
 Keep `--rpc-external`; on its own it serves only the safe method set. Unsafe methods include administrative calls, so do not leave the node's RPC port open to the internet: allow only the miner gateway to reach it.
 
+**EVM transaction submission.** Every EVM node, full or archive, must serve `eth_sendRawTransaction`. The registry submits a deliberately invalid, zero-value signed transaction with invalid signature values and a gas limit below the intrinsic minimum; it can never be included on-chain. An observed transaction-validation response demonstrates service; a method-not-found response, unrelated error, timeout, or transport failure does not. The check is currently report-only and will not gate eligibility until the fleet-wide shadow results have been reviewed.
+
 **Why proofs are first-class.** Proof-emitting methods (`eth_getProof` on EVM chains,
 `state_getReadProof` on substrate) return answers that can be verified mathematically against
 the block's state root — no comparison node, no trust. Where the chain's clients emit proofs,
