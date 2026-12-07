@@ -1,0 +1,73 @@
+# Reference nginx configuration for EVM HTTP JSON-RPC and WebSocket endpoints.
+# Replace the documented ${...} placeholders with envsubst before installing.
+
+map_hash_bucket_size 128;
+
+# Bearer authentication; SECRET_V2_LINE is blank outside secret rotation.
+map $http_authorization $auth_ok {
+    default 0;
+    "Bearer ${SECRET_V1}" 1;
+    ${SECRET_V2_LINE}
+}
+
+# Route JSON-RPC HTTP requests and WebSocket upgrades to their respective ports.
+# A resolver is required because proxy_pass uses a variable backend URL.
+map $http_upgrade $rpc_backend {
+    default          "http://${BACKEND_HOST}:${BACKEND_HTTP_PORT}";
+    "~*^websocket$"  "http://${BACKEND_HOST}:${BACKEND_WS_PORT}";
+}
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    listen 443 ssl;
+    server_name _;
+
+    resolver ${DNS_RESOLVER} ipv6=off valid=30s;
+    ssl_certificate     ${SSL_CERT_PATH};
+    ssl_certificate_key ${SSL_KEY_PATH};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers off;
+
+    location / {
+        if ($auth_ok = 0) {
+            return 401;
+        }
+
+        proxy_pass $rpc_backend$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # Optional endpoint for the CLI's diagnostic health request.
+    location = /health {
+        return 200 'OK';
+        add_header Content-Type text/plain;
+    }
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    location = /health {
+        return 200 'OK';
+        add_header Content-Type text/plain;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}

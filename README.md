@@ -5,12 +5,9 @@
 - [How you are paid](#how-you-are-paid)
 - [How routing works](#how-routing-works)
 - [Getting started](#getting-started)
+- [What your endpoint must do](#what-your-endpoint-must-do)
 - [Pricing](#pricing)
-- [TLS options](#tls-options)
-- [Manual setup](#manual-setup-without-install-script)
-- [Architecture](#architecture)
 - [Secret rotation](#secret-rotation-zero-downtime)
-- [Configuration](#configuration)
 - [Day-to-day operations](#day-to-day-operations)
 - [CLI reference](#cli-reference)
 - [Troubleshooting](#troubleshooting)
@@ -27,7 +24,7 @@ Customer → Gateway → Your Node
          Emissions paid per CU served
 ```
 
-1. You run your own node for your chosen chain, fronted by our nginx gateway that authenticates requests from the Blockmachine network
+1. You run your own node for your chosen chain, fronted by an endpoint you operate that provides TLS and authenticates requests from the Blockmachine network
 2. The protocol gateway routes customer RPC requests among eligible nodes by their live routing score (see [How routing works](#how-routing-works))
 3. Validators read gateway logs, verify correctness, and submit weights on-chain each epoch (~72 minutes)
 4. Each chain's share of the miner pool goes to its busiest eligible nodes, split by CU served (see [How you are paid](#how-you-are-paid))
@@ -304,16 +301,16 @@ pip install blockmachine
 
 ### Testnet vs Mainnet
 
-The install script asks whether you're running on testnet or mainnet. For testnet, all `bm` CLI commands require the `--testnet` flag:
+For testnet, all `bm` CLI commands require the `--testnet` flag:
 
 ```bash
 bm --testnet miner login
 bm --testnet miner add --endpoint wss://... --alias my-node --secret '...' --price 0.01
 ```
 
-For mainnet (the default), use `bm` without the flag. The install script prints the correct commands for whichever network you choose.
+For mainnet (the default), use `bm` without the flag.
 
-**Testnet requirement:** You need a Bittensor hotkey registered as a miner on **netuid 417** (the Blockmachine testnet subnet). Register your hotkey before running the install script:
+**Testnet requirement:** You need a Bittensor hotkey registered as a miner on **netuid 417** (the Blockmachine testnet subnet). Register your hotkey before using the testnet CLI:
 
 ```bash
 btcli subnet register --netuid 417 --subtensor.network test
@@ -328,58 +325,22 @@ bm --testnet miner login    # testnet
 
 This uses a device authorization flow: the CLI displays a URL and code, then polls until you approve in a browser. The browser does not need to be on the same machine — you can run `bm miner login` on a headless server and open the URL on your phone or laptop. If a browser is available locally, it opens automatically.
 
-### On your server
-
-SSH into your server and run the install script:
-
-```bash
-bash <(curl -sSL https://blockmachine.io/miner/install.sh)
-```
-
-The script will:
-- Install git and Docker if missing
-- Clone this repository (or update it if re-running)
-- Ask which chain your node serves
-- Ask whether you have a domain name or are using an IP address
-- Set up TLS (auto-renewing Let's Encrypt for domains, or self-signed for IPs)
-- Generate a bearer token secret
-- Start the gateway, pointed at your node's RPC port
-- Print the registration commands to run from your local machine
-
-At the end you'll see output like:
-
-```
-========================================
- Miner is running!
-========================================
-
-  Endpoint: wss://203.0.113.50
-  Chain:    tao
-  Alias:    tao-203-0-113-50
-  Secret:   stored in /root/blockmachine-miner/.env
-
-Now run these commands on your local machine:
-
-  bm miner login                    # or: bm --testnet miner login
-  bm miner add --endpoint wss://203.0.113.50 --alias tao-203-0-113-50 --secret '<secret from .env>' --price <usd-per-cu>
-```
-
 ### Register the node
 
-Using the CLI (wherever you installed it), register your node with the secret from the server's `.env` file (`SECRET_V1`):
+Using the CLI (wherever you installed it), register your node with the bearer secret configured at your endpoint:
 
 ```bash
 bm miner add \
   --endpoint wss://203.0.113.50 \
   --alias my-node \
-  --secret '<SECRET_V1 from your server .env>' \
+  --secret '<secret configured at your endpoint>' \
   --price 0.01
 
 # For testnet, prefix with --testnet:
 bm --testnet miner add \
   --endpoint wss://203.0.113.50 \
   --alias my-node \
-  --secret '<SECRET_V1 from your server .env>' \
+  --secret '<secret configured at your endpoint>' \
   --price 0.01
 ```
 
@@ -396,15 +357,15 @@ Or run `bm miner add` with no flags for interactive prompts.
 
 ### Verify and receive traffic
 
-Once your node is synced and the gateway is up, the network starts routing traffic to you.
+Once your node is synced and your endpoint is reachable, the network starts routing traffic to you.
 Verify everything is working:
 
 ```bash
-bm miner test <alias>              # Test TLS, health, and authenticated RPC
+bm miner test <alias>              # Test TLS, optional health, and authenticated RPC
 bm miner show                      # Check status and last seen timestamp
 ```
 
-`bm miner test` runs three checks: TLS handshake on port 443, health endpoint on port 80, and an authenticated `system_health` RPC call. You can also test before registering with `bm miner test --endpoint <url> --secret '<secret>'`.
+`bm miner test` checks TLS, makes an optional health request, and performs an authenticated `system_health` RPC call. You can also test before registering with `bm miner test --endpoint <url> --secret '<secret>'`.
 
 Once traffic is flowing, check your node's performance:
 
@@ -412,34 +373,31 @@ Once traffic is flowing, check your node's performance:
 bm miner metrics [alias]           # Quality score, latency, success rate
 ```
 
-### Prometheus metrics
+## What your endpoint must do
 
-Each miner exposes authenticated Prometheus metrics through the same HTTPS gateway:
+You choose and operate the node and its public-facing proxy. The proxy implementation is up to you; the registered endpoint must:
+
+- Be a `wss://` URL. You may use any hostname, port, and URL path, and must register the exact URL that serves your node's JSON-RPC and WebSocket API.
+- Serve TLS. A domain endpoint needs a certificate trusted by standard certificate authorities. For an IP endpoint, any certificate is accepted when its SHA-256 fingerprint is captured during `bm miner add`; after changing that certificate, update the pin with `bm miner update --repin`.
+- Require `Authorization: Bearer <secret>` and reject missing or invalid credentials with HTTP 401. During secret rotation, accept both the active and next secrets until promotion is complete. Current eligibility checks do not independently test unauthenticated access, so enforce this at your endpoint.
+- Forward authenticated HTTP JSON-RPC and WebSocket upgrade requests to your node, preserving the registered URL path. Keep WebSocket connections open for long-lived subscriptions; the reference configs use a one-hour read timeout.
+- Optionally return HTTP 200 for `GET http://<host>/health` on port 80. This makes the CLI's diagnostic health check pass; it is not required for registry eligibility or traffic routing. The CLI check uses this fixed HTTP URL even when your registered endpoint uses another port or path.
+
+The examples in [`examples/nginx/`](examples/nginx/) show one way to implement this contract. They are reference configuration templates, not a managed service: you provide the TLS certificate, run and update nginx, and choose how to reach your node. `miner-gateway.tao.conf.template` forwards to one WebSocket port; `miner-gateway.eth.conf.template` routes HTTP JSON-RPC and WebSocket upgrades to separate ports.
+
+The templates use `${...}` placeholders. Replace only the named placeholders with your values; preserve nginx variables such as `$http_authorization` and `$request_uri`. For example, render the TAO template with:
 
 ```bash
-curl -fsS \
-  -H "Authorization: Bearer <SECRET_V1 from your server .env>" \
-  https://203.0.113.50/metrics
+envsubst '${SECRET_V1} ${SECRET_V2_LINE} ${BACKEND_HOST} ${BACKEND_PORT} ${SSL_CERT_PATH} ${SSL_KEY_PATH}' \
+  < examples/nginx/miner-gateway.tao.conf.template \
+  > /etc/nginx/conf.d/miner-gateway.conf
 ```
 
-Prometheus scrape example:
+Set `SECRET_V2_LINE` to an nginx map entry such as `"Bearer <next-secret>" 1;` while rotating, or to an empty string otherwise. The ETH template additionally needs `BACKEND_HTTP_PORT`, `BACKEND_WS_PORT`, and `DNS_RESOLVER` (an address reachable by nginx for resolving the backend hostname). Never commit real bearer secrets or private TLS keys.
 
-```yaml
-scrape_configs:
-  - job_name: blockmachine-miners
-    metrics_path: /metrics
-    scheme: https
-    authorization:
-      type: Bearer
-      credentials: <SECRET_V1 from your server .env>
-    static_configs:
-      - targets:
-          - 203.0.113.50
-```
+### Existing deployments
 
-Metrics are operator telemetry for visibility and alerting. They are authenticated and useful for debugging sync, peer, disk, TLS, and version rollout issues, but they are not proof that a miner is honestly serving work.
-
-The endpoint includes Blockmachine-curated health metrics, host CPU/memory/load, TLS certificate expiry, and the live deployed git SHA, and appends your chain client's native Prometheus output where the gateway can reach it.
+This repository no longer ships or maintains the former server setup kit. A normal `git pull` removes its support files from the checkout but does not stop services that are already running. Keep a copy of your proxy configuration or move to a proxy of your choice when convenient; your registered endpoint, bearer secret, and certificate pin do not change.
 
 ## Pricing
 
@@ -455,92 +413,6 @@ bm miner price show                # Current price
 bm miner price history             # Price history
 ```
 
-## TLS options
-
-### Auto-renewing Let's Encrypt (recommended for domains)
-
-Select "Let's Encrypt" during install. A certbot container handles issuance and auto-renewal every 12 hours. Requires a domain name with a DNS A record pointing to your server, and port 80 reachable for the ACME challenge.
-
-### Self-signed (default for IP-only)
-
-Generated automatically during install. Valid for 10 years. The CLI pins the certificate fingerprint during `bm miner add` so the gateway can verify your identity. No renewal needed.
-
-### Bring your own
-
-Place `cert.pem` and `key.pem` in the `ssl/` directory before running the install script. Select "no" when prompted about Let's Encrypt.
-
-## Manual setup (without install script)
-
-If you prefer to set things up yourself:
-
-```bash
-git clone https://github.com/taostat/blockmachine-miner.git
-cd blockmachine-miner
-
-# Generate a secret
-SECRET=$(openssl rand -base64 32 | tr -d '=/+' | head -c 43)
-
-# Create .env
-cp .env.example .env
-# Edit .env: set SECRET_V1=$SECRET, set DOMAIN if using Let's Encrypt
-
-# Generate self-signed cert (skip if using Let's Encrypt or BYO cert)
-IP=$(curl -s ifconfig.me)
-mkdir -p ssl
-openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
-  -keyout ssl/key.pem -out ssl/cert.pem \
-  -subj "/CN=$IP" -addext "subjectAltName=IP:$IP"
-
-# Start the gateway stack, pointed at your node's RPC port:
-docker compose up -d
-
-# For Let's Encrypt, add the TLS overlay:
-# docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
-```
-
-Then register from your local machine:
-
-```bash
-bm miner login
-bm miner add --endpoint wss://$IP --alias my-node --secret "$SECRET" --price 0.01
-
-# For testnet:
-bm --testnet miner login
-bm --testnet miner add --endpoint wss://$IP --alias my-node --secret "$SECRET" --price 0.01
-```
-
-## Architecture
-
-```
-┌──────────────────────────────────────────────┐
-│  Your Server                                 │
-│                                              │
-│  ┌──────────┐      ┌───────────────────┐     │
-│  │  nginx   │ :443 │  your chain node  │     │
-│  │ gateway  │─────▶│  (yours to run)   │     │
-│  │          │ :9944│                   │     │
-│  └──────────┘      └───────────────────┘     │
-│    │ :80 (health + ACME)    │ :30333 (p2p)   │
-│    │                        │                │
-│    │ /metrics               │                │
-│    ▼                        │                │
-│  ┌──────────┐      ┌────────┴─────────┐      │
-│  │ metrics  │─────▶│ node RPC + data  │      │
-│  │          │─────▶│ native :9615     │      │
-│  │          │─────▶│ host /proc       │      │
-│  └──────────┘      └──────────────────┘      │
-│                                              │
-│  ┌──────────┐                                │
-│  │ certbot  │ (optional)                     │
-│  └──────────┘                                │
-└──────────────────────────────────────────────┘
-```
-
-- **nginx gateway** — Terminates TLS, authenticates requests via bearer token, proxies WebSocket and HTTP RPC to the chain node. Supports dual secrets for zero-downtime rotation. The eth gateway template routes by the `Upgrade` header so a single 443 endpoint serves both JSON-RPC and `eth_subscribe`.
-- **chain node** — yours: any accepted client for your chain, meeting the eligibility requirements for its declared type.
-- **metrics** — Exposes `/metrics` internally; nginx publishes it at `https://<endpoint>/metrics` with the same bearer auth as RPC.
-- **certbot** — Optional. Auto-renews Let's Encrypt certificates. Only used with domain-based setups.
-
 ## Secret rotation (zero downtime)
 
 Rotate your bearer token without dropping any traffic:
@@ -550,12 +422,7 @@ Rotate your bearer token without dropping any traffic:
    bm miner secret set --secret '<new-secret>'
    ```
 
-2. **Add the new secret to your server and restart the gateway:**
-   ```bash
-   # Edit .env: set SECRET_V2=<new-secret>
-   docker compose up -d gateway
-   ```
-   The gateway now accepts both the old and new secret.
+2. **Configure your endpoint to accept both secrets.** Apply the new configuration using the reload procedure for your proxy. It must accept both the active and next secrets before you promote the new one.
 
 3. **Promote the new secret to `active`:**
    ```bash
@@ -563,35 +430,7 @@ Rotate your bearer token without dropping any traffic:
    ```
    The gateway now sends requests using the new secret.
 
-4. **Remove the old secret from your server:**
-   ```bash
-   # Edit .env: move SECRET_V2 value to SECRET_V1, clear SECRET_V2
-   docker compose up -d gateway
-   ```
-
-## Configuration
-
-Environment variables in `.env`:
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SECRET_V1` | (required) | Primary bearer token |
-| `SECRET_V2` | (empty) | Secondary token for zero-downtime rotation |
-| `DOMAIN` | (empty) | Domain for Let's Encrypt auto-renewal |
-| `CHAIN` | `tao` | Chain selection |
-| `METRICS_PORT` | `9100` | Internal metrics exporter port |
-| `SSL_CERT_PATH` | `/etc/nginx/ssl/cert.pem` | TLS certificate path in container |
-| `SSL_KEY_PATH` | `/etc/nginx/ssl/key.pem` | TLS key path in container |
-| `BM_MINER_GIT_SHA` | `unknown` | Deployed repository commit exposed in metrics |
-| `BM_MINER_GIT_BRANCH` | `unknown` | Deployed repository branch exposed in metrics |
-
-Chain-specific:
-
-| Variable | Default | Used by | Description |
-|----------|---------|---------|-------------|
-| `BACKEND_PORT` | `9944` | tao | Your node's RPC port |
-| `BACKEND_HTTP_PORT` | `8545` | EVM chains | Your node's HTTP JSON-RPC port |
-| `BACKEND_WS_PORT` | `8546` | EVM chains | Your node's WebSocket port |
+4. **Remove the old secret from your endpoint configuration** and reload your proxy.
 
 ## Day-to-day operations
 
@@ -601,30 +440,9 @@ Chain-specific:
 bm miner show                      # Node status, endpoint, last seen
 bm miner ls                        # List all your nodes
 bm miner metrics [alias]           # Quality score, latency, success rate
-docker compose logs -f              # Container logs
-curl -sf http://localhost/health    # Gateway health check
-curl -fsS -H "Authorization: Bearer $SECRET_V1" https://<endpoint>/metrics
 ```
 
-### Updating
-
-Pull the latest gateway config and images, then restart:
-
-```bash
-cd /root/blockmachine-miner && git pull && docker compose pull && docker compose up -d
-```
-
-Or re-run the install script — it updates the repo automatically:
-
-```bash
-bash <(curl -sSL https://blockmachine.io/miner/install.sh)
-```
-
-### Stopping
-
-```bash
-docker compose down
-```
+`bm miner metrics` reports network scoring data; it does not read host or node metrics from your server. Use the monitoring and service-management tools for the node and proxy you operate.
 
 ## CLI reference
 
@@ -642,6 +460,7 @@ bm miner use <alias>                   # Set active node for commands
 bm miner ls                            # List all nodes
 bm miner show [alias]                  # Show node details
 bm miner update [alias] --endpoint ... # Change endpoint or alias
+bm miner update [alias] --repin        # Recapture an IP endpoint's certificate fingerprint
 bm miner rm [alias]                    # Remove a node
 
 # Secrets
@@ -649,8 +468,8 @@ bm miner secret set [alias]            # Set bearer token secret
 bm miner secret show [alias]           # Show secret metadata
 bm miner secret promote [alias]        # Promote next secret to active
 
-# Testing & metrics
-bm miner test <alias>                  # Test TLS, health, and auth RPC
+# Testing & scoring
+bm miner test <alias>                  # Test TLS, optional health, and auth RPC
 bm miner test --endpoint <url> --secret '<secret>'  # Test before registering
 bm miner metrics [alias]              # Quality score, latency, success rate
 
@@ -665,20 +484,10 @@ When `[alias]` is omitted, the active node (set via `bm miner use`) is used.
 
 ## Troubleshooting
 
-**Port 80 or 443 in use:** Stop the process using the port (`sudo lsof -i :443`) and try again.
-
-**Gateway unhealthy:** Your node may still be syncing — check your node's own logs.
-
 **Authentication errors:** Run `bm miner login` to re-authenticate, then `bm miner secret show` to verify your secret is registered.
 
-**Node not receiving traffic:** Check `bm miner show` — status should be `active`. If `pending`, the gateway hasn't connected yet (node may still be syncing). If `unreachable`, the gateway can't reach your endpoint — check firewall rules and that ports 443 is open.
+**Node not receiving traffic:** Check `bm miner show` — status should be `active`. If `pending`, the gateway hasn't connected yet (the node may still be syncing). If `unreachable`, verify that the exact registered URL is reachable from the network and that your proxy forwards JSON-RPC and WebSocket traffic.
 
-**TLS errors (self-signed):** The gateway uses certificate pinning to verify your identity. If you regenerate your certificate, you need to re-register your node (`bm miner rm` then `bm miner add`) so the new fingerprint is captured.
+**TLS errors for an IP endpoint:** The registered fingerprint may no longer match the certificate. After changing the certificate, run `bm miner update --repin` to capture its new fingerprint.
 
-**TLS errors (Let's Encrypt):** Check `docker compose logs certbot`. Ensure your domain's DNS A record points to your server and port 80 is reachable for the ACME challenge.
-
-**Firewall setup:** If using `ufw`, allow the required ports:
-
-```bash
-sudo ufw allow 80/tcp && sudo ufw allow 443/tcp
-```
+**TLS errors for a domain endpoint:** Confirm the certificate is currently valid and trusted by standard certificate authorities, and that the registered hostname resolves to your endpoint.
