@@ -123,16 +123,15 @@ A node declared **full** must serve the chain head and the recent range correctl
 
 | Chain | Accepted client families | Mempool | Trace/debug | State proofs |
 |---|---|---|---|---|
-| **Ethereum** (`eth`, chain-id 1) | reth, erigon, ethrex | ✅ | ✅ | ❌ |
+| **Ethereum** (`eth`, chain-id 1) | reth | ✅ | ✅ | ❌ |
 | **BSC** (`bsc`, 56) | geth, reth | ✅ | ✅ | ✅ |
-| **Base** (`base`, 8453) | geth, reth | ❌ | ✅ | ✅ |
-| **Optimism** (`optimism`, 10) | geth, reth | ✅ | ✅ | ✅ |
+| **Base** (`base`, 8453) | reth | ❌ | ✅ | ✅ |
+| **Optimism** (`optimism`, 10) | reth | ✅ | ✅ | ✅ |
 | **Polygon** (`polygon`, 137) | bor only (not erigon/geth) | ✅ | ✅ | ✅ |
 | **Arc** (`arc`, chain-id 5042) | reth | ❌ | ✅ | ✅ |
-| **Scroll** (`scroll`, 534352) | geth, reth | ✅ | ✅ | ✅ |
-| **Mantle** (`mantle`, 5000) | geth, reth | ❌ | ✅ | ✅ |
-| **Arbitrum One** (`arbitrum`, 42161) | geth, nitro | ❌ | ✅ | ✅ |
-| **Robinhood Chain** (`robinhood`, 4663) | geth, nitro | ❌ | ✅ | ✅ |
+| **Mantle** (`mantle`, 5000) | geth | ❌ | ✅ | ✅ |
+| **Arbitrum One** (`arbitrum`, 42161) | nitro | ❌ | ✅ | ✅ |
+| **Robinhood Chain** (`robinhood`, 4663) | nitro | ❌ | ✅ | ✅ |
 | **TAO (Bittensor)** (`tao`) | subtensor | ✅ | ❌ | ✅ |
 
 **Polygon Bor API configuration.** Polygon miners must run Bor; geth and Erigon are not
