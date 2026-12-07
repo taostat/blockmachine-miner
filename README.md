@@ -70,9 +70,9 @@ emitted.
 - **Logs are pruned with the receipts.** On every EVM chain the log index lives with the
   receipt data, so the setting that decides how much receipt history your client keeps also
   decides how far back `eth_getLogs` will answer: `--prune.receipts` on reth,
-  `--prune.distance` on erigon, `--gcmode=archive` on geth-family clients. Keeping block
-  bodies is not enough. An archive node must answer `eth_getLogs` for any block in the chain's
-  history, not only for recent ones. Applies from the eligibility run after this note is
+  `--gcmode=archive` on geth-family clients. Keeping block bodies is not enough. An archive node
+  must answer `eth_getLogs` for any block in the chain's history, not only for recent ones.
+  Applies from the eligibility run after this note is
   published.
 - The samples are never announced in advance and never reused, so there is nothing to warm and
   nothing to precompute. The only way to pass is to hold the data.
@@ -94,9 +94,9 @@ A node declared **full** must serve the chain head and the recent range correctl
   - **Arc: the last 395 blocks.** A full node must serve blocks, state, logs and transaction
     lookups across this range.
   - **Ethereum: the last 10,000 blocks.** This is not a new demand on your hardware: it is
-    what reth `--minimal` and erigon `--prune.distance=10064` already retain by default, less
-    a small safety margin, and it is the depth the gateway has always routed to non-archive
-    ETH backends. Stating it here makes the published floor match what we actually ask for —
+    what reth `--minimal` already retains by default, less a small safety margin. This is the
+    depth the gateway has always routed to non-archive ETH backends. Stating it here makes the
+    published floor match what we actually ask for —
     previously the document said 100 while registration required 10,000, so a node built
     exactly to this page could be refused and not told why. Every ETH full node currently
     registered already meets it. Applies from the eligibility run after this note is
