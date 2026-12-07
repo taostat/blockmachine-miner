@@ -98,9 +98,8 @@ A node declared **full** must serve the chain head and the recent range correctl
     depth the gateway has always routed to non-archive ETH backends. Stating it here makes the
     published floor match what we actually ask for —
     previously the document said 100 while registration required 10,000, so a node built
-    exactly to this page could be refused and not told why. Every ETH full node currently
-    registered already meets it. Applies from the eligibility run after this note is
-    published.
+    exactly to this page could be refused and not told why. Applies from the eligibility run
+    after this note is published.
 - **Logs are included in that range.** On every EVM chain `eth_getLogs` must answer for any
   block inside your node's floor above, and the log index is pruned with the receipt data
   (see the archive section for the client settings that govern it). Applies from the
