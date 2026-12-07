@@ -128,7 +128,6 @@ A node declared **full** must serve the chain head and the recent range correctl
 | **Optimism** (`optimism`, 10) | reth | ✅ | ✅ | ✅ |
 | **Polygon** (`polygon`, 137) | bor only (not erigon/geth) | ✅ | ✅ | ✅ |
 | **Arc** (`arc`, chain-id 5042) | reth | ❌ | ✅ | ✅ |
-| **Scroll** (`scroll`, 534352) | geth, reth | ✅ | ✅ | ✅ |
 | **Mantle** (`mantle`, 5000) | geth | ❌ | ✅ | ✅ |
 | **Arbitrum One** (`arbitrum`, 42161) | nitro | ❌ | ✅ | ✅ |
 | **Robinhood Chain** (`robinhood`, 4663) | nitro | ❌ | ✅ | ✅ |
@@ -193,7 +192,6 @@ because the chains run at different speeds:
 | **Optimism** (`optimism`) | 48 | 320 |
 | **Polygon** (`polygon`) | 63 | 415 |
 | **Arc** (`arc`) | 188 | 1,250 |
-| **Scroll** (`scroll`) | 90 | 595 |
 | **Mantle** (`mantle`) | 48 | 315 |
 | **Arbitrum One** (`arbitrum`) | 378 | 2,515 |
 | **Robinhood Chain** (`robinhood`) | 972 | 6,475 |
