@@ -14,7 +14,7 @@ Guided workflow for registering a Blockmachine miner and verifying it serves tra
 Collect from the user:
 - **Endpoint**: WSS URL (e.g. `wss://203.0.113.50` or `wss://miner.example.com`)
 - **Alias**: Friendly name (e.g. `eu-lite-1`)
-- **Secret**: Bearer token from the server's `.env` (`SECRET_V1`)
+- **Secret**: Bearer token configured at the operator's endpoint
 - **Price**: USD per compute unit (e.g. `0.01`)
 - **Network**: Testnet or mainnet
 
@@ -37,15 +37,15 @@ bm miner test --endpoint <endpoint> --secret '<secret>'
 ```
 
 This checks:
-- TLS handshake succeeds (port 443)
-- Health endpoint responds (HTTP GET to `/health` on port 80)
+- TLS handshake succeeds on the registered endpoint (port 443 by default)
+- Optional diagnostic health endpoint responds (HTTP GET to `/health` on port 80; this is not required for registry eligibility)
 - Authenticated RPC call (`system_health`) returns a valid response
 
-If any check fails, diagnose and help the user fix it before proceeding. Common issues:
-- **TLS handshake fails**: Firewall blocking 443, or certs not in place
-- **Health check fails**: Gateway container not running (`docker compose logs gateway`)
-- **Auth fails**: Secret mismatch between `.env` on server and what user provided
-- **RPC fails**: Subtensor node not synced yet (`docker compose logs node`)
+If TLS or authenticated RPC fails, diagnose and help the user fix it before proceeding. A health-only failure is an optional diagnostic. Common issues:
+- **TLS handshake fails**: Check that the registered host and port are reachable, and that the domain certificate is CA-trusted or the IP certificate matches its registered fingerprint.
+- **Health check fails**: This diagnostic is optional for eligibility; if you want it to pass, configure your proxy to answer the documented health URL.
+- **Auth fails**: Confirm the proxy is configured to accept the registered bearer token; compare it locally without sharing the token.
+- **RPC fails**: Check the operator's proxy and node logs, and confirm the node is synced and the proxy forwards to the correct RPC upstream.
 
 ### 3. Register the node
 
@@ -69,7 +69,7 @@ After registration, run the full test using the alias (secret is fetched automat
 bm miner test <alias>
 ```
 
-This tests TLS, health, and authenticated RPC.
+This tests TLS, the optional health diagnostic, and authenticated RPC.
 
 ### 5. Summary
 

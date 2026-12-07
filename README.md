@@ -1,5 +1,10 @@
 # Blockmachine Miner
 
+> [!WARNING]
+> **Existing setup-kit users: do not run `git pull` in the checkout used by your running kit.** The current `main` removes files mounted into the gateway container. Existing containers may keep running until the next restart, reboot, or Docker daemon restart, at which point the gateway will fail to start.
+>
+> To keep the kit, pin that checkout to the last kit release, [`setup-kit-final`](https://github.com/taostat/blockmachine-miner/tree/setup-kit-final) (commit `1f729b6`). See [Existing deployments](#existing-deployments) for exact keep-running and migration commands.
+
 - [How it works](#how-it-works)
 - [Node Eligibility Requirements](#node-eligibility-requirements)
 - [How you are paid](#how-you-are-paid)
@@ -397,7 +402,64 @@ Set `SECRET_V2_LINE` to an nginx map entry such as `"Bearer <next-secret>" 1;` w
 
 ### Existing deployments
 
-This repository no longer ships or maintains the former server setup kit. A normal `git pull` removes its support files from the checkout but does not stop services that are already running. Keep a copy of your proxy configuration or move to a proxy of your choice when convenient; your registered endpoint, bearer secret, and certificate pin do not change.
+**Do not run `git pull` in the checkout used by the existing setup kit.** The gateway container bind-mounts files from that checkout. Pulling the removal from `main` deletes those sources; the current container can stay up temporarily, but it will fail on its next restart, reboot, or Docker daemon restart.
+
+The final kit release is the [`setup-kit-final` tag](https://github.com/taostat/blockmachine-miner/tree/setup-kit-final), at commit `1f729b6154c464876f92f1cf50adf70690c06e5f`.
+
+#### Keep the existing kit
+
+Use the install directory you chose (the default is `/root/blockmachine-miner`) and pin it to the tag. These commands also restore the kit files if you already pulled the removal:
+
+```bash
+cd /root/blockmachine-miner
+git fetch origin tag setup-kit-final
+git checkout --detach setup-kit-final
+docker compose up -d
+```
+
+If your setup used the TLS overlay for certificate renewal, start it with:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+```
+
+Leave this checkout on `setup-kit-final`; do not pull `main` into it.
+
+#### Migrate to a proxy you operate
+
+Keep the old checkout pinned to `setup-kit-final` while you build and test the replacement. Get the current endpoint contract and reference configs in a separate checkout:
+
+```bash
+git clone --branch main https://github.com/taostat/blockmachine-miner.git /root/blockmachine-miner-reference
+```
+
+Configure your proxy using `/root/blockmachine-miner-reference/README.md` and `/root/blockmachine-miner-reference/examples/nginx/`. Test a new endpoint before switching traffic:
+
+```bash
+bm miner test --endpoint wss://<new-host-or-port>/<path> --secret '<configured endpoint bearer>'
+```
+
+If the registered URL changes, update and test the node:
+
+```bash
+bm miner update <alias> --endpoint wss://<new-host-or-port>/<path>
+bm miner test <alias>
+```
+
+Only after the replacement endpoint passes the authenticated RPC check, stop the old kit. Run the command matching your setup from the pinned checkout:
+
+```bash
+cd /root/blockmachine-miner
+docker compose down
+```
+
+For a setup using the TLS overlay:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.tls.yml down
+```
+
+The old endpoint URL, bearer secret, and certificate pin can remain unchanged if your replacement serves the same endpoint. There is no automated migration; keep the old kit pinned until the replacement is ready.
 
 ## Pricing
 
