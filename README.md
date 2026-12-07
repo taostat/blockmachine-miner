@@ -129,10 +129,11 @@ A node declared **full** must serve the chain head and the recent range correctl
 | **Optimism** (`optimism`, 10) | reth | ✅ | ✅ | ✅ |
 | **Polygon** (`polygon`, 137) | bor only (not erigon/geth) | ✅ | ✅ | ✅ |
 | **Arc** (`arc`, chain-id 5042) | reth | ❌ | ✅ | ✅ |
+| **Scroll** (`scroll`, 534352) | geth, reth | ✅ | ✅ | ✅ |
 | **Mantle** (`mantle`, 5000) | geth | ❌ | ✅ | ✅ |
 | **Arbitrum One** (`arbitrum`, 42161) | nitro | ❌ | ✅ | ✅ |
 | **Robinhood Chain** (`robinhood`, 4663) | nitro | ❌ | ✅ | ✅ |
-| **TAO (Bittensor)** (`tao`) | subtensor | ✅ | ❌ | ✅ |
+| **TAO (Bittensor)** (`tao`) | Subtensor | ✅ | ❌ | ✅ |
 
 **Polygon Bor API configuration.** Polygon miners must run Bor; geth and Erigon are not
 accepted. Bor's `trace` API is required for Polygon eligibility; nodes that do not expose it
