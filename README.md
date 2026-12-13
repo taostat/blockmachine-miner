@@ -240,10 +240,10 @@ Under Bittensor's emission split, validators receive 41% and the subnet owner 18
 payments are a separate flow.
 
 - The miner pool is divided equally across the chains currently included in scoring.
-- On each chain, **90%** goes to the **five eligible UIDs that served the most CU on archive
-  requests** in the epoch, shared in proportion to that CU. A UID outside the top five gets no
+- On each chain, **80%** goes to the **three eligible UIDs that served the most CU on archive
+  requests** in the epoch, shared in proportion to that CU. A UID outside the top three gets no
   part of this portion.
-- The other **10%** goes to the **ten UIDs eligible for the full-node tier that served the most
+- The other **20%** goes to the **ten UIDs eligible for the full-node tier that served the most
   CU on non-archive requests**, shared in proportion to that CU.
 - A UID that is not eligible for a tier, or that served no CU in that tier's requests, receives
   no share of it.
