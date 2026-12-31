@@ -131,7 +131,7 @@ A node declared **full** must serve the chain head and the recent range correctl
 | **Mantle** (`mantle`, 5000) | geth | ❌ | ✅ | ✅ |
 | **Arbitrum One** (`arbitrum`, 42161) | nitro | ❌ | ✅ | ✅ |
 | **Robinhood Chain** (`robinhood`, 4663) | nitro | ❌ | ✅ | ✅ |
-| **TAO (Bittensor)** (`tao`) | Subtensor | ✅ | ❌ | ✅ |
+| **TAO (Bittensor)** (`tao`) | Subtensor, Shukuzo | ✅ | ❌ | ✅ |
 
 **Polygon Bor API configuration.** Polygon miners must run Bor; geth and Erigon are not
 accepted. Bor's `trace` API is required for Polygon eligibility; nodes that do not expose it
